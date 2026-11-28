@@ -7,8 +7,8 @@
 
 /////---Sources---/////
 
-Physijs.scripts.worker = "/js/physijs_worker.js";
-Physijs.scripts.ammo = "/js/ammo.js";
+Physijs.scripts.worker = "./js/physijs_worker.js";
+Physijs.scripts.ammo = "./ammo.js";
 
 
 
@@ -33,7 +33,14 @@ var loadingAnimation = document.getElementById("loading_animation_page");  // "v
 
 ///Renderer
 var renderer = new THREE.WebGLRenderer( { antialias: true } );
+renderer.setPixelRatio( Math.min(window.devicePixelRatio || 1, 2) );
 renderer.setSize( window.innerWidth, window.innerHeight );
+renderer.domElement.addEventListener("webglcontextlost", function(event) {
+  event.preventDefault();
+}, false);
+renderer.domElement.addEventListener("webglcontextrestored", function() {
+  onWindowResize();
+}, false);
 document.body.appendChild( renderer.domElement );
 
 
@@ -112,7 +119,7 @@ function Environment() {
   platformMaterialsArray.push( platformMaterialColor );  //(materialindex = 0)
   var platformImage = "./images/asphalt_texture.jpg";
   var platformTextureLoader = new THREE.TextureLoader();
-  ptr = 4.5;  //platform texture repeat
+  var ptr = 4.5;  //platform texture repeat
   platformTextureLoader.load(platformImage, function (texture) {
     //shrinks & repeats the image for the designate number of times
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -122,7 +129,7 @@ function Environment() {
     platformMaterialsArray.push( platformMaterialImage );  //(materials index = 1)
   });
   var faceCount = platformGeometry.faces.length;
-  for ( i=0; i<faceCount; i++ ) {
+  for ( var i=0; i<faceCount; i++ ) {
     if ( i < platformSegments*2 ) {  //(cylinder side)
       platformGeometry.faces[i].materialIndex = 0;
     } else if ( i < platformSegments*3 ) {  //(cylinder top)
@@ -267,19 +274,24 @@ function Bus(platformSide) {  //platformSide should be "platformLeft" or "platfo
 /////---Functions---/////
 
 function playLoadingAnimationIfDocumentNotReady() {
-  loadingAnimation.style.visibility = "visible";
+  if (document.readyState === "complete") {
+    if (loadingAnimation) loadingAnimation.style.visibility = "hidden";
+    return;
+  }
+  if (loadingAnimation) loadingAnimation.style.visibility = "visible";
   document.onreadystatechange = () => {
     if (document.readyState === "complete") { 
-      loadingAnimation.style.visibility = "hidden"; 
+      if (loadingAnimation) loadingAnimation.style.visibility = "hidden"; 
     }
   };
 }
 
 function onWindowResize() {
-	sceneHeight = window.innerHeight;
-	sceneWidth = window.innerWidth;
+	var sceneHeight = window.innerHeight;
+	var sceneWidth = window.innerWidth;
+	renderer.setPixelRatio( Math.min(window.devicePixelRatio || 1, 2) );
 	renderer.setSize(sceneWidth, sceneHeight);
-	camera.aspect = sceneWidth/sceneHeight;
+	camera.aspect = sceneWidth / sceneHeight;
 	camera.updateProjectionMatrix();
 }
 
@@ -554,7 +566,6 @@ function render() {
   scene.simulate();
   camera.lookAt( 0, 1, 0 );
   //camera.lookAt( busArray[0].frame.position );
-  camera.updateProjectionMatrix();
   renderer.render( scene, camera);
   requestAnimationFrame( render );  
 }
